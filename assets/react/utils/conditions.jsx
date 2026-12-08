@@ -1,5 +1,5 @@
 import { useTranslator } from '../hooks/useTranslator.js';
-import { parseTag } from './tags';
+import { isTag, parseTag } from './tags';
 import { deepEqual } from './data';
 
 export const OPERATOR_SET                 = 'set'; //'?';
@@ -200,6 +200,9 @@ function validateCondition( condition, data ) {
 	} else if ( ! isKey( key ) ) {
 		data = { data: key };
 		key = 'data';
+	} else if ( isTag( key, false ) && data && 'object' === typeof data && ! data.hasOwnProperty( key ) ) {
+		// Resolve nested (dot notation) keys.
+		data = { [ key ]: parseTag( key, data ) };
 	}
 
 	let compare = condition.compare !== undefined ? condition.compare : null;
