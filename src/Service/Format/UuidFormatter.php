@@ -77,8 +77,11 @@ class UuidFormatter extends StringFormatter implements FormatInterface
 	 */
 	public function convert( mixed $var, ?FormatInterface $fromFormat = null ): mixed
 	{
-		if ( $fromFormat instanceof StringFormatter ) {
+		if ( $fromFormat instanceof self ) {
 			$var = $fromFormat->toUuid( $var );
+		} elseif ( $fromFormat instanceof StringFormatter ) {
+			// Other string formatters (Text, DateTime, Email, Slug) have no toUuid(); pass their string value on.
+			$var = $fromFormat->toString( $var );
 		}
 
 		return $this->format( $var );
