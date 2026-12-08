@@ -5,6 +5,7 @@ namespace SyncEngine\Column;
 use SyncEngine\Column\Type\TextColumnType;
 use SyncEngine\Form\Fields\Collection\FieldCollection;
 use SyncEngine\Model\ColumnModel;
+use SyncEngine\Service\ConditionsValidator;
 use SyncEngine\Service\Format\UuidFormatter;
 use SyncEngine\Service\Interface\FormatInterface;
 
@@ -62,6 +63,19 @@ class Uuid extends ColumnModel
 				],
 			],
 		] );
+	}
+
+	public function format( $value, ?array $config = null, ?ColumnModel $source = null )
+	{
+		$fallback = ( $config ?? (array) $this->getConfig() )['fallback'] ?? false;
+
+		// An empty value is not an invalid UUID: keep it unchanged (e.g. the id of a record that does not exist yet).
+		// Only generate one when the fallback is enabled.
+		if ( empty( $fallback ) && ConditionsValidator::isEmptyValue( $value ) ) {
+			return $value;
+		}
+
+		return parent::format( $value, $config, $source );
 	}
 
 	public function initFormatter( $config = [] ): FormatInterface
