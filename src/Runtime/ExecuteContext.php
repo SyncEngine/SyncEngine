@@ -124,7 +124,13 @@ class ExecuteContext extends Context
 
 	public function isPreview( string $type = '' ): bool
 	{
-		return false;
+		$execute = $this->getExecuteService();
+
+		if ( ! $execute instanceof ExecutePreview ) {
+			return false;
+		}
+
+		return '' === $type || $execute->getMode() === $type;
 	}
 
 	public function parseTag( string|array $tag, array $resource = [] ): mixed

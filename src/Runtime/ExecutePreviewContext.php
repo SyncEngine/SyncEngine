@@ -23,12 +23,7 @@ class ExecutePreviewContext extends ExecuteContext
 	public function isPreview( string $type = '' ): bool
 	{
 		$execute = $this->getExecuteService();
-
-		if ( $execute instanceof ExecutePreview ) {
-			return $execute->getMode() === $type;
-		}
-
-		return false;
+		return '' === $type || $execute->getMode() === $type;
 	}
 
 	public function getEntityManager(): EntityManagerInterface
