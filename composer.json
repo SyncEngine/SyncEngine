@@ -109,6 +109,9 @@
 		"symfony/web-profiler-bundle": "7.4.*"
 	},
 	"config": {
+		"platform": {
+			"php": "8.2.99"
+		},
 		"allow-plugins": {
 			"symfony/flex": true,
 			"symfony/runtime": true
