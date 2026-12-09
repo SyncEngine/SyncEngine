@@ -136,11 +136,12 @@ class SerializationSanitizerTest extends BaseTestCase
 
 		$this->assertFalse( mb_detect_encoding( $data, 'UTF-8', true ) );
 
-		// encodeUtf8 calls UTF8Utils::convertToUTF8 which defaults to converting FROM UTF-8
-		// so invalid bytes are stripped rather than converted.
+		// encodeUtf8 calls UTF8Utils::convertToUTF8 which converts FROM UTF-8 with U+FFFD as substitute character.
+		// Depending on the PHP/mbstring version, invalid bytes are either replaced by U+FFFD or stripped.
 		$result = $sanitizer->encodeUtf8( $data );
 
-		$this->assertEquals( 'helloworld', $result );
+		$this->assertTrue( mb_check_encoding( $result, 'UTF-8' ) );
+		$this->assertEquals( 'helloworld', str_replace( "\u{FFFD}", '', $result ) );
 	}
 
 	public function testEncodeUtf8PassesThroughControlCharacters(): void
