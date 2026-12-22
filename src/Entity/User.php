@@ -20,6 +20,11 @@ use SyncEngine\Security\Scope\ScopeRegistry;
 #[UniqueEntity( fields: [ 'email' ], message: 'There is already an account with this email' )]
 class User implements UserInterface, PasswordAuthenticatedUserInterface, EmailTwoFactorInterface, TotpTwoFactorInterface, PreferredProviderInterface
 {
+	/**
+	 * Lifetime of an emailed 2FA code in seconds.
+	 */
+	public const EMAIL_AUTH_CODE_TTL = 600;
+
 	#[ORM\Id]
 	#[ORM\GeneratedValue]
 	#[ORM\Column]
@@ -354,10 +359,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, EmailTw
 	}
 
 	/**
+	 * Returns null when there is no code or when it has expired. Codes without an expiry time count as expired.
+	 *
 	 * @see EmailTwoFactorInterface
 	 */
 	public function getEmailAuthCode(): string|null
 	{
+		if ( time() >= (int) $this->getSetting( '_email_2fa_code_expires' ) ) {
+			return null;
+		}
+
 		return $this->getSetting( '_email_2fa_code' );
 	}
 
@@ -367,6 +378,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, EmailTw
 	public function setEmailAuthCode( string $authCode ): void
 	{
 		$this->setSetting( '_email_2fa_code', $authCode );
+		$this->setSetting( '_email_2fa_code_expires', time() + self::EMAIL_AUTH_CODE_TTL );
 	}
 
 	/**
@@ -375,6 +387,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, EmailTw
 	public function unsetEmailAuthCode(): void
 	{
 		$this->unsetSetting( '_email_2fa_code' );
+		$this->unsetSetting( '_email_2fa_code_expires' );
 	}
 
 	/**

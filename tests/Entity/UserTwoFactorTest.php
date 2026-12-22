@@ -310,4 +310,31 @@ class UserTwoFactorTest extends TestCase
 		$this->user->setEmailAuthCode( $code );
 		$this->assertSame( $code, $this->user->getEmailAuthCode() );
 	}
+
+	/**
+	 * Test that an email code is no longer returned once it has expired.
+	 */
+	public function testEmailAuthCodeExpires(): void
+	{
+		$this->user->setEmailAuthCode( '123456' );
+
+		$this->assertEqualsWithDelta(
+			time() + User::EMAIL_AUTH_CODE_TTL,
+			$this->user->getSetting( '_email_2fa_code_expires' ),
+			2
+		);
+
+		$this->user->setSetting( '_email_2fa_code_expires', time() - 1 );
+		$this->assertNull( $this->user->getEmailAuthCode() );
+	}
+
+	/**
+	 * Test that a code stored without an expiry time is treated as expired.
+	 */
+	public function testEmailAuthCodeWithoutExpiryIsExpired(): void
+	{
+		$this->user->setSetting( '_email_2fa_code', '123456' );
+
+		$this->assertNull( $this->user->getEmailAuthCode() );
+	}
 }
