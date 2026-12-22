@@ -1,4 +1,4 @@
-{# templates/bundles/TwigBundle/Exception/error500.html.twig #}
+{# templates/bundles/TwigBundle/Exception/error404.html.twig #}
 {% extends 'index.html.twig' %}
 
 {% set header = 'Page not found'|trans %}
@@ -11,6 +11,6 @@
 		{{ 'Checkout for any URL misspelling or return to the homepage'|trans }}
 	</p>
 	<p>
-		<a class="btn btn-primary" href="{{ path('index') }}">{{ 'Return'|trans }}</a>
+		<a class="btn btn-primary" href="{{ path('syncengine_index') }}">{{ 'Return'|trans }}</a>
 	</p>
 {% endblock %}
