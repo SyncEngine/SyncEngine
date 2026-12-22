@@ -5,6 +5,7 @@ namespace SyncEngine\Tests\Auth;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use SyncEngine\Entity\TwoFactor;
 use SyncEngine\Entity\User;
@@ -197,6 +198,87 @@ class AccountTwoFactorTest extends WebTestCase
 			$freshUser->isTotpAuthenticationEnabled(),
 			'TOTP should be disabled after disable action'
 		);
+	}
+
+	/**
+	 * Test that the email setup page renders with working verify and resend links.
+	 */
+	public function testEmailSetupRendersVerifyForm(): void
+	{
+		// Never send real mail from tests.
+		$mailer = $this->createMock( MailerInterface::class );
+		$mailer->expects( $this->once() )->method( 'send' );
+		static::getContainer()->set( 'mailer.mailer', $mailer );
+
+		$this->client->request( 'GET', '/admin/account/2fa/email-setup' );
+
+		$this->assertResponseIsSuccessful();
+		$this->assertSelectorExists( 'form[action="/admin/account/2fa/email-verify"] input[name="_auth_code"]' );
+		$this->assertSelectorExists( 'a[href="/admin/account/2fa/email-setup"]' );
+	}
+
+	/**
+	 * Test that a missing sender address shows an error instead of crashing.
+	 */
+	public function testEmailSetupWithoutSenderShowsError(): void
+	{
+		$mailer = $this->createMock( MailerInterface::class );
+		$mailer->expects( $this->never() )->method( 'send' );
+		static::getContainer()->set( 'mailer.mailer', $mailer );
+
+		$sender = $_ENV['SYNCENGINE_MAILER_SENDER'] ?? '';
+
+		$_ENV['SYNCENGINE_MAILER_SENDER'] = '';
+
+		try {
+			$this->client->request( 'GET', '/admin/account/2fa/email-setup' );
+		} finally {
+			$_ENV['SYNCENGINE_MAILER_SENDER'] = $sender;
+		}
+
+		$this->assertResponseRedirects( '/admin/account' );
+	}
+
+	/**
+	 * Test that an emailed code enables 2FA while valid, and is rejected once expired.
+	 *
+	 * @dataProvider provideEmailCodeExpiry
+	 */
+	public function testEmailVerifyHonoursExpiry( int $expiresIn, string $redirect, bool $enabled ): void
+	{
+		$mailer = $this->createMock( MailerInterface::class );
+		static::getContainer()->set( 'mailer.mailer', $mailer );
+
+		$this->client->disableReboot();
+		$crawler = $this->client->request( 'GET', '/admin/account/2fa/email-setup' );
+		$form    = $crawler->filter( 'form[action="/admin/account/2fa/email-verify"]' )->form();
+
+		$em   = static::getContainer()->get( 'doctrine' )->getManager();
+		$user = $em->getRepository( User::class )->find( $this->testUser->getId() );
+		$code = $user->getSetting( '_email_2fa_code' );
+		$user->setSetting( '_email_2fa_code_expires', time() + $expiresIn );
+		$em->flush();
+
+		$this->client->submit( $form, [ '_auth_code' => $code ] );
+
+		$this->assertResponseRedirects( $redirect );
+
+		$em->clear();
+		$this->assertSame(
+			$enabled,
+			$em->getRepository( User::class )->find( $this->testUser->getId() )->isTwoFactorEnabled()
+		);
+	}
+
+	/**
+	 * @return array<string, array{int, string, bool}>
+	 */
+	public static function provideEmailCodeExpiry(): array
+	{
+		return [
+			'valid'   => [ 300, '/admin/account', true ],
+			'expired' => [ -1, '/admin/account/2fa/email-setup', false ],
+		];
 	}
 
 	/**

@@ -139,16 +139,17 @@ class AccountTwoFactorController extends AbstractAdminController
 		// Generate a 6-digit code
 		$code = str_pad( random_int( 100000, 999999 ), 6, '0', STR_PAD_LEFT );
 
-		$email = ( new Email() )->from( $this->senderEmail )->to( $user->getEmail() )->subject(
+		try {
+			// Building the email throws when the sender address is missing or invalid.
+			$email = ( new Email() )->from( $this->senderEmail )->to( $user->getEmail() )->subject(
 				'SyncEngine - Your 2FA Verification Code'
 			)->html(
 				'<p>Your verification code is: <strong>'
 				. htmlspecialchars( $code )
 				. '</strong></p>'
-				. '<p>This code expires in 10 minutes.</p>'
+				. '<p>This code expires in ' . intdiv( User::EMAIL_AUTH_CODE_TTL, 60 ) . ' minutes.</p>'
 			);
 
-		try {
 			$this->mailer->send( $email );
 		} catch ( \Throwable $e ) {
 			$this->addFlash( 'error', $this->trans( 'Could not send verification email. Please try again.' ) );
