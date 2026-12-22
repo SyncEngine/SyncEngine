@@ -9,6 +9,7 @@ use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use SyncEngine\Controller\Admin\SystemController;
 use SyncEngine\Controller\DefaultController;
+use SyncEngine\Service\Encryption;
 use SyncEngine\Service\System;
 
 class InstallController extends DefaultController
@@ -20,6 +21,7 @@ class InstallController extends DefaultController
 		SystemController $systemController,
 		LoggerInterface $syncengineLogger,
 		KernelInterface $kernel,
+		Encryption $encryption,
 	): Response {
 
 		$env      = $system->getEnv();
@@ -82,6 +84,13 @@ class InstallController extends DefaultController
 						$success = $system->isInstalled();
 
 						if ( true === $success ) {
+							try {
+								$encryption->setup();
+							} catch ( \Throwable $e ) {
+								$this->addFlash( 'warning', $e->getMessage() );
+								$syncengineLogger->error( $e );
+							}
+
 							return $this->redirectToRoute( 'syncengine_register' );
 						}
 

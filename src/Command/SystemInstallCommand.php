@@ -12,6 +12,7 @@ use Symfony\Component\Console\Question\Question;
 use Symfony\Component\HttpFoundation\Request;
 use SyncEngine\Controller\Admin\SystemController;
 use SyncEngine\Form\Type\FormEnv;
+use SyncEngine\Service\Encryption;
 use SyncEngine\Service\System;
 
 /**
@@ -26,6 +27,7 @@ class SystemInstallCommand extends Command
 	public function __construct(
 		private readonly System           $system,
 		private readonly SystemController $systemController,
+		private readonly Encryption       $encryption,
 	) {
 		parent::__construct();
 	}
@@ -123,6 +125,12 @@ class SystemInstallCommand extends Command
 			$success = $this->system->isInstalled();
 
 			if ( true === $success ) {
+				try {
+					$this->encryption->setup();
+				} catch ( \Throwable $e ) {
+					$output->writeln( '<error>Encryption setup error: ' . $e->getMessage() . '</error>' );
+				}
+
 				$output->writeln( '<info>Installation completed successfully.</info>' );
 
 				return Command::SUCCESS;
