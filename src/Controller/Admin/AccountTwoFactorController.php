@@ -275,11 +275,10 @@ class AccountTwoFactorController extends AbstractAdminController
 			return $this->redirectToRoute( 'syncengine_account_2fa_disable' );
 		}
 
-		// Remove 2FA method
-		foreach ( $user->getTwoFactorMethods() as $method ) {
+		// Remove all 2FA methods
+		foreach ( $user->getTwoFactorMethods()->toArray() as $method ) {
 			$user->removeTwoFactorMethod( $method );
 			$entityManager->remove( $method );
-			break;
 		}
 
 		// Update master toggle

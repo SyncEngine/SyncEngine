@@ -282,6 +282,29 @@ class AccountTwoFactorTest extends WebTestCase
 	}
 
 	/**
+	 * Test that disabling 2FA removes every method, not just the first one.
+	 */
+	public function testDisableRemovesAllMethods(): void
+	{
+		$em   = static::getContainer()->get( 'doctrine' )->getManager();
+		$user = $em->getRepository( User::class )->find( $this->testUser->getId() );
+		$user->setEmailAuthCode( '123456' );
+		TestUserTwoFactor::enableTotpWithSecret( $em, $user, TestUserTwoFactor::generateTotpSecret() );
+		$this->assertCount( 2, $user->getTwoFactorMethods() );
+
+		$crawler = $this->client->request( 'GET', '/admin/account/2fa/disable' );
+		$form    = $crawler->filter( 'form[action="/admin/account/2fa/disable"]' )->form();
+		$this->client->submit( $form, [ 'password' => TestUser::PASSWORD ] );
+		$this->assertResponseRedirects( '/admin/account' );
+
+		$em = static::getContainer()->get( 'doctrine' )->getManager();
+		$em->clear();
+		$user = $em->getRepository( User::class )->find( $this->testUser->getId() );
+		$this->assertFalse( $user->isTwoFactorEnabled() );
+		$this->assertCount( 0, $user->getTwoFactorMethods() );
+	}
+
+	/**
 	 * Test that unauthenticated users cannot access account 2FA routes.
 	 */
 	public function testUnauthenticatedAccessToAccount2faRedirectsToLogin(): void
