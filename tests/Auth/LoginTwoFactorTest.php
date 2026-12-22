@@ -186,4 +186,56 @@ class LoginTwoFactorTest extends WebTestCase
 		$alertContent = $crawler->filter( '.alert, .error, [class*="error"], [class*="invalid"]' )->first()->text();
 		$this->assertStringContainsStringIgnoringCase( 'valid', $alertContent );
 	}
+
+	/**
+	 * Test that an emailed code logs the user in once and is cleared, and is rejected once expired.
+	 *
+	 * @dataProvider provideEmailCodes
+	 */
+	public function testLogin2faCheckWithEmailCode( int $age, bool $valid ): void
+	{
+		$em = static::getContainer()->get( 'doctrine' )->getManager();
+
+		foreach ( $this->testUser->getTwoFactorMethods()->toArray() as $method ) {
+			$this->testUser->removeTwoFactorMethod( $method );
+		}
+		$this->testUser->setTwoFactorEnabled( true );
+		$em->flush();
+
+		$this->startLoginSequence();
+		$crawler = $this->client->request( 'GET', '/login/2fa' );
+		$form    = $crawler->filter( 'form' )->first()->form();
+
+		$em = static::getContainer()->get( 'doctrine' )->getManager();
+		$em->clear();
+		$user = $em->getRepository( User::class )->find( $this->testUser->getId() );
+		$code = $user->getEmailAuthCode();
+		$this->assertNotNull( $code );
+		$user->getTwoFactorMethod( 'email' )->setUpdatedAt( new \DateTimeImmutable( "-{$age} seconds" ) );
+		$em->flush();
+
+		$form['_auth_code']->setValue( $code );
+		$this->client->submit( $form );
+
+		$this->assertResponseRedirects();
+		$redirect = $this->client->getResponse()->headers->get( 'Location' );
+		$this->assertSame( ! $valid, str_contains( $redirect, '2fa' ) );
+
+		$em = static::getContainer()->get( 'doctrine' )->getManager();
+		$em->clear();
+		$user = $em->getRepository( User::class )->find( $this->testUser->getId() );
+		$this->assertSame( $valid ? '' : $code, $user->getTwoFactorMethod( 'email' )->getSecret() );
+		$this->assertTrue( $user->isTwoFactorEnabled() );
+	}
+
+	/**
+	 * @return array<string, array{int, bool}>
+	 */
+	public static function provideEmailCodes(): array
+	{
+		return [
+			'valid'   => [ 0, true ],
+			'expired' => [ User::EMAIL_AUTH_CODE_TTL, false ],
+		];
+	}
 }

@@ -157,7 +157,7 @@ class AccountTwoFactorController extends AbstractAdminController
 			return $this->redirectToRoute( 'syncengine_account_index' );
 		}
 
-		// Store code transiently in user settings for verification
+		// Store code transiently for verification
 		$user->setEmailAuthCode( $code );
 		$entityManager->persist( $user );
 		$entityManager->flush();
@@ -205,7 +205,7 @@ class AccountTwoFactorController extends AbstractAdminController
 			return $this->redirectToRoute( 'syncengine_account_2fa_email_setup' );
 		}
 
-		// Retrieve code from user settings (set during emailSetup)
+		// Retrieve code (set during emailSetup)
 		$storedCode = $user->getEmailAuthCode();
 
 		if ( $code !== $storedCode ) {
@@ -216,6 +216,7 @@ class AccountTwoFactorController extends AbstractAdminController
 
 		// Clear the used code
 		$user->unsetEmailAuthCode();
+		$user->getTwoFactorMethod( 'email' )?->setVerifiedAt( new \DateTimeImmutable() );
 		$user->setTwoFactorEnabled( true );
 
 		$entityManager->persist( $user );

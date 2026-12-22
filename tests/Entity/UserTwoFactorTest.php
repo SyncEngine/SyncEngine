@@ -299,7 +299,7 @@ class UserTwoFactorTest extends TestCase
 	}
 
 	/**
-	 * Test that setEmailAuthCode stores the code in settings.
+	 * Test that setEmailAuthCode stores the code.
 	 */
 	public function testSetEmailAuthCode(): void
 	{
@@ -318,23 +318,32 @@ class UserTwoFactorTest extends TestCase
 	{
 		$this->user->setEmailAuthCode( '123456' );
 
-		$this->assertEqualsWithDelta(
-			time() + User::EMAIL_AUTH_CODE_TTL,
-			$this->user->getSetting( '_email_2fa_code_expires' ),
-			2
-		);
+		$expired = new \DateTimeImmutable( '-' . User::EMAIL_AUTH_CODE_TTL . ' seconds' );
+		$this->user->getTwoFactorMethod( 'email' )->setUpdatedAt( $expired );
 
-		$this->user->setSetting( '_email_2fa_code_expires', time() - 1 );
 		$this->assertNull( $this->user->getEmailAuthCode() );
 	}
 
 	/**
-	 * Test that a code stored without an expiry time is treated as expired.
+	 * Test that only one email code is kept, outside of the user settings.
 	 */
-	public function testEmailAuthCodeWithoutExpiryIsExpired(): void
+	public function testEmailAuthCodeIsReplacedAndCleared(): void
 	{
-		$this->user->setSetting( '_email_2fa_code', '123456' );
-
+		$this->user->setSetting( '_email_2fa_code', 'legacy' );
 		$this->assertNull( $this->user->getEmailAuthCode() );
+
+		$this->user->setEmailAuthCode( '123456' );
+		$this->user->setEmailAuthCode( '654321' );
+
+		$this->assertSame( '654321', $this->user->getEmailAuthCode() );
+		$this->assertCount( 1, $this->user->getTwoFactorMethods() );
+		$this->assertSame( [], $this->user->getSettings() );
+
+		$this->user->unsetEmailAuthCode();
+
+		// Must be null: an empty string would match an empty submitted code.
+		$this->assertNull( $this->user->getEmailAuthCode() );
+		$this->assertCount( 1, $this->user->getTwoFactorMethods() );
+		$this->assertSame( '', $this->user->getTwoFactorMethod( 'email' )->getSecret() );
 	}
 }

@@ -308,6 +308,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, EmailTw
 		return $this->twoFactorMethods;
 	}
 
+	public function getTwoFactorMethod( string $type ): ?TwoFactor
+	{
+		foreach ( $this->getTwoFactorMethods() as $method ) {
+			if ( $type === $method->getType() ) {
+				return $method;
+			}
+		}
+
+		return null;
+	}
+
 	public function addTwoFactorMethod( TwoFactor $twoFactorMethod ): static
 	{
 		if ( ! $this->twoFactorMethods->contains( $twoFactorMethod ) ) {
@@ -359,17 +370,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, EmailTw
 	}
 
 	/**
-	 * Returns null when there is no code or when it has expired. Codes without an expiry time count as expired.
+	 * Returns null when there is no code or when it has expired.
 	 *
 	 * @see EmailTwoFactorInterface
 	 */
 	public function getEmailAuthCode(): string|null
 	{
-		if ( time() >= (int) $this->getSetting( '_email_2fa_code_expires' ) ) {
+		$method  = $this->getTwoFactorMethod( 'email' );
+		$created = $method?->getUpdatedAt()?->getTimestamp() ?? 0;
+
+		if ( time() >= $created + self::EMAIL_AUTH_CODE_TTL ) {
 			return null;
 		}
 
-		return $this->getSetting( '_email_2fa_code' );
+		// A cleared code is empty and should never match.
+		return $method->getSecret() ?: null;
 	}
 
 	/**
@@ -377,14 +392,33 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, EmailTw
 	 */
 	public function setEmailAuthCode( string $authCode ): void
 	{
-		$this->setSetting( '_email_2fa_code', $authCode );
-		$this->setSetting( '_email_2fa_code_expires', time() + self::EMAIL_AUTH_CODE_TTL );
+		$this->unsetLegacyEmailAuthCode();
+
+		$method = $this->getTwoFactorMethod( 'email' );
+
+		if ( ! $method ) {
+			$method = ( new TwoFactor() )->setType( 'email' );
+			$this->addTwoFactorMethod( $method );
+		}
+
+		$method->setSecret( $authCode );
+		$method->setUpdatedAt( new \DateTimeImmutable() );
 	}
 
 	/**
 	 * @see EmailTwoFactorInterface
 	 */
 	public function unsetEmailAuthCode(): void
+	{
+		$this->unsetLegacyEmailAuthCode();
+
+		$this->getTwoFactorMethod( 'email' )?->setSecret( '' );
+	}
+
+	/**
+	 * Codes used to be stored in the user settings.
+	 */
+	private function unsetLegacyEmailAuthCode(): void
 	{
 		$this->unsetSetting( '_email_2fa_code' );
 		$this->unsetSetting( '_email_2fa_code_expires' );

@@ -255,8 +255,9 @@ class AccountTwoFactorTest extends WebTestCase
 
 		$em   = static::getContainer()->get( 'doctrine' )->getManager();
 		$user = $em->getRepository( User::class )->find( $this->testUser->getId() );
-		$code = $user->getSetting( '_email_2fa_code' );
-		$user->setSetting( '_email_2fa_code_expires', time() + $expiresIn );
+		$code = $user->getEmailAuthCode();
+		$age  = User::EMAIL_AUTH_CODE_TTL - $expiresIn;
+		$user->getTwoFactorMethod( 'email' )->setUpdatedAt( new \DateTimeImmutable( "-{$age} seconds" ) );
 		$em->flush();
 
 		$this->client->submit( $form, [ '_auth_code' => $code ] );
@@ -264,10 +265,9 @@ class AccountTwoFactorTest extends WebTestCase
 		$this->assertResponseRedirects( $redirect );
 
 		$em->clear();
-		$this->assertSame(
-			$enabled,
-			$em->getRepository( User::class )->find( $this->testUser->getId() )->isTwoFactorEnabled()
-		);
+		$user = $em->getRepository( User::class )->find( $this->testUser->getId() );
+		$this->assertSame( $enabled, $user->isTwoFactorEnabled() );
+		$this->assertSame( $enabled, null !== $user->getTwoFactorMethod( 'email' )->getVerifiedAt() );
 	}
 
 	/**
