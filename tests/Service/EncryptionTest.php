@@ -55,6 +55,21 @@ class EncryptionTest extends TestCase
 		$this->assertSame( 'secret', $this->createEncryption()->decrypt( $encrypted ) );
 	}
 
+	public function testEncryptedDataIsRecognised(): void
+	{
+		$encryption = $this->createEncryption();
+		$encryption->setup();
+		$encrypted = $encryption->encrypt( 'secret' );
+
+		$this->assertStringStartsWith( 'enc:v1:', $encrypted );
+		$this->assertTrue( $encryption->isEncrypted( $encrypted ) );
+		$this->assertFalse( $encryption->isEncrypted( 'secret' ) );
+
+		// Unmarked data is never passed off as decrypted.
+		$this->expectExceptionMessage( 'not encrypted' );
+		$encryption->decrypt( 'secret' );
+	}
+
 	public function testMissingKeyIsNotCreatedOnUse(): void
 	{
 		try {

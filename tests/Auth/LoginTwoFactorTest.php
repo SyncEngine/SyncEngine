@@ -4,10 +4,13 @@ namespace SyncEngine\Tests\Auth;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Secrets\SodiumVault;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use SyncEngine\Entity\TwoFactor;
 use SyncEngine\Entity\User;
+use SyncEngine\Service\Encryption;
 use SyncEngine\Tests\Fixture\TestUser;
 use SyncEngine\Tests\Fixture\TestUserTwoFactor;
 use SyncEngine\Tests\TestCase\WebTestCase;
@@ -151,6 +154,73 @@ class LoginTwoFactorTest extends WebTestCase
 			$redirect,
 			'After successful 2FA, should not redirect back to /login/2fa'
 		);
+	}
+
+	/**
+	 * Test that an encrypted secret works, also when encryption is not enabled (anymore), and never skips 2FA when the
+	 * key is unavailable.
+	 *
+	 * @dataProvider provideEncryptedLogins
+	 */
+	public function testLogin2faWithEncryptedSecret( bool $hasKey, bool $validCode, bool $loggedIn ): void
+	{
+		$dir   = sys_get_temp_dir() . '/syncengine_2fa_' . bin2hex( random_bytes( 8 ) );
+		$vault = new SodiumVault( $dir . '/test' );
+
+		try {
+			$encryption = new Encryption( $vault );
+			$encryption->setup();
+			$encrypted = $encryption->encrypt( $this->totpSecret );
+
+			$em = static::getContainer()->get( 'doctrine' )->getManager();
+			$this->testUser->getTwoFactorMethod( 'totp' )->setSecret( $encrypted );
+			$em->flush();
+
+			$this->startLoginSequence();
+			$form = $this->client->request( 'GET', '/login/2fa' )->filter( 'form' )->first()->form();
+			$code = $validCode ? TestUserTwoFactor::generateTotpCode( $this->totpSecret ) : '000000';
+
+			// Replace the service in a new kernel and keep that kernel for the next requests.
+			$this->client->getKernel()->shutdown();
+			$this->client->getKernel()->boot();
+			$this->client->disableReboot();
+			static::getContainer()->set(
+				Encryption::class,
+				$hasKey ? $encryption : new Encryption( new SodiumVault( $dir . '/empty' ) )
+			);
+			$this->client->submit( $form, [ '_auth_code' => $code ] );
+
+			$this->assertResponseRedirects();
+			$redirect = $this->client->getResponse()->headers->get( 'Location' );
+			$this->assertSame( ! $loggedIn, str_contains( $redirect, '2fa' ) );
+
+			// The session contains the user, it should never contain the decrypted secret.
+			$session = serialize( $this->client->getRequest()->getSession()->all() );
+			$this->assertStringContainsString( TestUser::EMAIL, $session );
+			$this->assertStringNotContainsString( $this->totpSecret, $session );
+
+			$this->client->request( 'GET', '/admin/account' );
+			$this->assertSame( $loggedIn, $this->client->getResponse()->isSuccessful() );
+
+			if ( ! $hasKey ) {
+				$this->client->request( 'GET', '/login/2fa' );
+				$this->assertSelectorTextContains( '.alert', 'contact an administrator' );
+			}
+		} finally {
+			( new Filesystem() )->remove( $dir );
+		}
+	}
+
+	/**
+	 * @return array<string, array{bool, bool, bool}>
+	 */
+	public static function provideEncryptedLogins(): array
+	{
+		return [
+			'valid code'   => [ true, true, true ],
+			'invalid code' => [ true, false, false ],
+			'missing key'  => [ false, true, false ],
+		];
 	}
 
 	/**

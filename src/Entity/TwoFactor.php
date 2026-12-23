@@ -23,9 +23,8 @@ class TwoFactor
 	private ?string $type = null;
 
 	/**
-	 * Encrypted secret or key material.
-	 * Note: Doctrine does not encrypt automatically. In production, consider using symfony/vault
-	 * or an encrypted field type for this column.
+	 * Secret or key material. TOTP secrets are encrypted when SYNCENGINE_ENCRYPT_2FA is enabled.
+	 * Never set a decrypted secret on this entity, it's also stored in the session with the user.
 	 */
 	#[ORM\Column( length: 255 )]
 	private ?string $secret = null;

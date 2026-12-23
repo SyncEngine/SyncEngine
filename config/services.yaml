@@ -15,6 +15,7 @@ parameters:
     env(SYNCENGINE_VAULT): ''
     env(SYNCENGINE_API_TOKEN_HEADER): ''
     env(SYNCENGINE_ENABLE_EXPERIMENTAL): ''
+    env(SYNCENGINE_ENCRYPT_2FA): ''
     # Params.
     syncengine.__experimental: '%env(bool:SYNCENGINE_ENABLE_EXPERIMENTAL)%'
     syncengine.meta.title: '%env(SYNCENGINE_NAME)%'
@@ -32,6 +33,7 @@ parameters:
     syncengine.mailer.sender: '%env(SYNCENGINE_MAILER_SENDER)%'
     syncengine.mailer.email_admin: '%env(SYNCENGINE_MAILER_EMAIL_ADMIN)%' # @todo Currently not used, remove?
     syncengine.security.trusted_ips: '%env(SYNCENGINE_TRUSTED_IPS)%'
+    syncengine.security.encrypt_2fa: '%env(bool:SYNCENGINE_ENCRYPT_2FA)%'
     syncengine.security.csrf_cookie_name: 'csrf-token'
     syncengine.db.table_prefix: '%env(string:SYNCENGINE_DB_TABLE_PREFIX)%'
 

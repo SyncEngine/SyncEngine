@@ -4,11 +4,14 @@ namespace SyncEngine\Tests\Auth;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Secrets\SodiumVault;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use SyncEngine\Entity\TwoFactor;
 use SyncEngine\Entity\User;
+use SyncEngine\Service\Encryption;
 use SyncEngine\Tests\Fixture\TestUser;
 use SyncEngine\Tests\Fixture\TestUserTwoFactor;
 use SyncEngine\Tests\TestCase\WebTestCase;
@@ -109,6 +112,73 @@ class AccountTwoFactorTest extends WebTestCase
 
 		$this->assertTrue( $freshUser->isTwoFactorEnabled(), 'TwoFactor should be enabled after verification' );
 		$this->assertTrue( $freshUser->isTotpAuthenticationEnabled(), 'TOTP should be enabled after verification' );
+	}
+
+	/**
+	 * Test that the secret is encrypted when enabled, and that 2FA is not enabled when it can't be encrypted.
+	 *
+	 * @dataProvider provideEncryptionSetups
+	 */
+	public function testTotpSetupWithEncryption( bool $enabled, bool $hasKey, ?bool $encrypted ): void
+	{
+		$dir        = sys_get_temp_dir() . '/syncengine_2fa_' . bin2hex( random_bytes( 8 ) );
+		$encryption = new Encryption( new SodiumVault( $dir . '/test' ) );
+
+		$previous = $_ENV['SYNCENGINE_ENCRYPT_2FA'] ?? null;
+
+		$_ENV['SYNCENGINE_ENCRYPT_2FA'] = $enabled ? '1' : '0';
+
+		try {
+			if ( $hasKey ) {
+				$encryption->setup();
+			}
+
+			// The page and the submit have to use the same (new) kernel.
+			$this->client->request( 'GET', '/admin/account' );
+			$this->client->disableReboot();
+			static::getContainer()->set( Encryption::class, $encryption );
+
+			$form   = $this->client->request( 'GET', '/admin/account/2fa/setup' )
+				->filter( 'form:contains("Verify")' )->reduce(
+					static fn( Crawler $node ) => $node->filter( 'input[name="secret"]' )->count() > 0
+				)->form();
+			$secret = $form['secret']->getValue();
+
+			$this->client->submit( $form, [ '_auth_code' => TestUserTwoFactor::generateTotpCode( $secret ) ] );
+			$this->assertResponseRedirects( '/admin/account' );
+
+			$em = static::getContainer()->get( 'doctrine' )->getManager();
+			$em->clear();
+			$user   = $em->getRepository( User::class )->find( $this->testUser->getId() );
+			$stored = $user->getTwoFactorMethod( 'totp' )?->getSecret();
+
+			$this->assertSame( null !== $encrypted, $user->isTotpAuthenticationEnabled() );
+
+			if ( $encrypted ) {
+				$this->assertSame( $secret, $encryption->decrypt( $stored ) );
+			} else {
+				$this->assertSame( null === $encrypted ? null : $secret, $stored );
+			}
+		} finally {
+			if ( null === $previous ) {
+				unset( $_ENV['SYNCENGINE_ENCRYPT_2FA'] );
+			} else {
+				$_ENV['SYNCENGINE_ENCRYPT_2FA'] = $previous;
+			}
+			( new Filesystem() )->remove( $dir );
+		}
+	}
+
+	/**
+	 * @return array<string, array{bool, bool, ?bool}>
+	 */
+	public static function provideEncryptionSetups(): array
+	{
+		return [
+			'disabled'            => [ false, true, false ],
+			'enabled'             => [ true, true, true ],
+			'enabled without key' => [ true, false, null ],
+		];
 	}
 
 	/**

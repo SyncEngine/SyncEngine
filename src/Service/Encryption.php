@@ -7,6 +7,11 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class Encryption
 {
+	/**
+	 * Marks a value as encrypted, including the format version.
+	 */
+	public const PREFIX = 'enc:v1:';
+
 	private string $key;
 	private const KEY_LENGTH = SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES;
 	private const NONCE_LENGTH = SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
@@ -92,6 +97,14 @@ class Encryption
 		$this->key = $key;
 	}
 
+	/**
+	 * Whether a stored value is encrypted. Doesn't need the key and doesn't check if the value can be decrypted.
+	 */
+	public function isEncrypted( string $data ): bool
+	{
+		return str_starts_with( $data, self::PREFIX );
+	}
+
 	public function encrypt( string $data ): string
 	{
 		$this->init();
@@ -99,14 +112,18 @@ class Encryption
 		$nonce      = random_bytes( self::NONCE_LENGTH );
 		$ciphertext = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt( $data, '', $nonce, $this->key );
 
-		return base64_encode( $nonce . $ciphertext );
+		return self::PREFIX . base64_encode( $nonce . $ciphertext );
 	}
 
 	public function decrypt( string $data ): string
 	{
+		if ( ! $this->isEncrypted( $data ) ) {
+			throw new \RuntimeException( 'The data is not encrypted.' );
+		}
+
 		$this->init();
 
-		$data = base64_decode( $data, true );
+		$data = base64_decode( substr( $data, strlen( self::PREFIX ) ), true );
 
 		if (
 			$data === false ||

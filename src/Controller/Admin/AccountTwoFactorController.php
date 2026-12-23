@@ -8,6 +8,7 @@ use Endroid\QrCode\Encoding\Encoding;
 use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\Writer\PngWriter;
+use Psr\Log\LoggerInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Totp\TotpAuthenticatorInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,6 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use SyncEngine\Controller\Admin\Abstract\AbstractAdminController;
 use SyncEngine\Entity\User;
 use SyncEngine\Entity\TwoFactor;
+use SyncEngine\Service\Encryption;
 
 class AccountTwoFactorController extends AbstractAdminController
 {
@@ -26,17 +28,26 @@ class AccountTwoFactorController extends AbstractAdminController
 	private readonly UserPasswordHasherInterface $passwordHasher;
 	private readonly MailerInterface $mailer;
 	private readonly string $senderEmail;
+	private readonly Encryption $encryption;
+	private readonly bool $encryptSecrets;
+	private readonly LoggerInterface $logger;
 
 	public function __construct(
 		TotpAuthenticatorInterface $totpAuthenticator,
 		UserPasswordHasherInterface $passwordHasher,
 		MailerInterface $mailer,
 		#[Autowire( '%env(SYNCENGINE_MAILER_SENDER)%' )] string $senderEmail,
+		Encryption $encryption,
+		#[Autowire( '%syncengine.security.encrypt_2fa%' )] bool $encryptSecrets,
+		LoggerInterface $logger,
 	) {
 		$this->totpAuthenticator = $totpAuthenticator;
 		$this->passwordHasher    = $passwordHasher;
 		$this->mailer            = $mailer;
 		$this->senderEmail       = $senderEmail;
+		$this->encryption        = $encryption;
+		$this->encryptSecrets    = $encryptSecrets;
+		$this->logger            = $logger;
 	}
 
 	#[Route( '/account/2fa/setup', name: 'account_2fa_setup' )]
@@ -89,7 +100,7 @@ class AccountTwoFactorController extends AbstractAdminController
 		$secret = $request->request->get( 'secret', '' );
 		$code   = $request->request->get( '_auth_code', '' );
 
-		if ( empty( $secret ) || empty( $code ) ) {
+		if ( empty( $secret ) || empty( $code ) || $this->encryption->isEncrypted( $secret ) ) {
 			return $this->redirectToRoute( 'syncengine_account_2fa_setup' );
 		}
 
@@ -98,6 +109,18 @@ class AccountTwoFactorController extends AbstractAdminController
 			$this->addFlash( 'error', $this->trans( 'Invalid form submission. Please try again.' ) );
 
 			return $this->redirectToRoute( 'syncengine_account_2fa_setup' );
+		}
+
+		if ( $this->encryptSecrets ) {
+			try {
+				$secret = $this->encryption->encrypt( $secret );
+			} catch ( \Throwable $e ) {
+				// Never store a plain secret when encryption is enabled.
+				$this->logger->error( 'Could not encrypt 2FA secret: ' . $e->getMessage() );
+				$this->addFlash( 'error', $this->trans( 'Could not enable two-factor authentication. Please contact an administrator.' ) );
+
+				return $this->redirectToRoute( 'syncengine_account_index' );
+			}
 		}
 
 		// Create UserTwoFactor record
