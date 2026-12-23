@@ -6,3 +6,4 @@ trusted: "I'm on a trusted device"
 cancel: Cancel
 code_reused: 'This 2FA code has already been used.'
 totp_unavailable: 'Your authenticator app cannot be verified right now. Use an email code instead or contact an administrator.'
+email_failed: 'Could not send verification email. Please try again.'

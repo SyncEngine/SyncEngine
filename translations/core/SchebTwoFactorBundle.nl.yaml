@@ -6,3 +6,4 @@ trusted: 'Ik gebruik een vertrouwde computer'
 cancel: Annuleren
 code_reused: 'Deze 2FA-code is al gebruikt.'
 totp_unavailable: 'Uw authenticator-app kan momenteel niet worden geverifieerd. Gebruik een e-mailcode of neem contact op met een beheerder.'
+email_failed: 'Kan verificatie-e-mail niet verzenden. Probeer het opnieuw.'

@@ -7,6 +7,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Secrets\SodiumVault;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use SyncEngine\Entity\TwoFactor;
 use SyncEngine\Entity\User;
@@ -305,6 +307,72 @@ class LoginTwoFactorTest extends WebTestCase
 		$user = $em->getRepository( User::class )->find( $this->testUser->getId() );
 		$this->assertSame( $valid ? '' : $code, $user->getTwoFactorMethod( 'email' )->getSecret() );
 		$this->assertTrue( $user->isTwoFactorEnabled() );
+	}
+
+	/**
+	 * Test that the login form shows an error when the code can't be emailed, and tries again on reload.
+	 *
+	 * @dataProvider provideMailErrors
+	 */
+	public function testLogin2faShowsErrorWhenEmailFails( bool $validSender ): void
+	{
+		$sender = $_ENV['SYNCENGINE_MAILER_SENDER'] ?? '';
+
+		$this->startLoginSequence();
+
+		try {
+			$_ENV['SYNCENGINE_MAILER_SENDER'] = $validSender ? $sender : '';
+
+			// Replace the service in a new kernel and keep that kernel for the next requests.
+			$this->client->getKernel()->shutdown();
+			$this->client->getKernel()->boot();
+			$this->client->disableReboot();
+
+			$sent   = 0;
+			$fail   = true;
+			$mailer = $this->createMock( MailerInterface::class );
+			$mailer->method( 'send' )->willReturnCallback(
+				static function () use ( &$sent, &$fail ) {
+					$sent++;
+					if ( $fail ) {
+						throw new TransportException( 'Mail server is down' );
+					}
+				}
+			);
+			static::getContainer()->set( 'mailer.mailer', $mailer );
+
+			$this->client->request( 'GET', '/login/2fa?preferProvider=email' );
+			$this->assertResponseIsSuccessful();
+			$this->assertSelectorTextContains( '.alert', 'Could not send verification email' );
+			$this->assertSelectorExists( 'input[name="_auth_code"]' );
+			$this->assertSelectorExists( 'a[href*="preferProvider=totp"]' );
+			$this->assertSame( $validSender ? 1 : 0, $sent );
+
+			// Still not logged in.
+			$this->client->request( 'GET', '/admin/account' );
+			$this->assertResponseRedirects();
+
+			if ( $validSender ) {
+				$fail = false;
+				$this->client->request( 'GET', '/login/2fa' );
+				$this->assertResponseIsSuccessful();
+				$this->assertSelectorNotExists( '.alert' );
+				$this->assertSame( 2, $sent );
+			}
+		} finally {
+			$_ENV['SYNCENGINE_MAILER_SENDER'] = $sender;
+		}
+	}
+
+	/**
+	 * @return array<string, array{bool}>
+	 */
+	public static function provideMailErrors(): array
+	{
+		return [
+			'mail server down' => [ true ],
+			'missing sender'   => [ false ],
+		];
 	}
 
 	/**

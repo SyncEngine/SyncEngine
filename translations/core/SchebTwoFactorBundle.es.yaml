@@ -6,3 +6,4 @@ trusted: 'Estoy en un ordenador de confianza'
 cancel: Cancelar
 code_reused: 'Este código 2FA ya ha sido utilizado.'
 totp_unavailable: 'Tu app authenticator no se puede verificar en este momento. Usa un código por correo o contacta con un administrador.'
+email_failed: 'No se pudo enviar el correo de verificación. Por favor intenta de nuevo.'

@@ -6,3 +6,4 @@ trusted: 'Olen luotetulla laitteella'
 cancel: Peruuta
 code_reused: 'Tätä 2FA-koodia on jo käytetty.'
 totp_unavailable: 'Todennussovellustasi ei voida vahvistaa juuri nyt. Käytä sen sijaan sähköpostikoodia tai ota yhteyttä ylläpitäjään.'
+email_failed: 'Vahvistussähköpostia ei voitu lähettää. Yritä uudelleen.'

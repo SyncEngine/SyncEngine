@@ -6,3 +6,4 @@ trusted: 'Dies ist ein vertrauenswürdiger Computer'
 cancel: Abbrechen
 code_reused: 'Dieser 2FA-Code wurde bereits benutzt.'
 totp_unavailable: 'Ihre Authenticator-App kann derzeit nicht überprüft werden. Verwenden Sie stattdessen einen E-Mail-Code oder wenden Sie sich an einen Administrator.'
+email_failed: 'Verifizierungs-E-Mail konnte nicht gesendet werden. Bitte versuchen Sie es erneut.'
