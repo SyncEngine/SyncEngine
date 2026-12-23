@@ -171,6 +171,7 @@ Edit: Редагувати
 'Invalid form submission. Please try again.': 'Недійсна відправка форми. Будь ласка, спробуйте ще раз.'
 'The verification code you entered is invalid.': 'Введений код верифікації є недійсним.'
 'Two-factor authentication has been enabled.': 'Двофакторна автентифікація увімкнена.'
+'Could not enable two-factor authentication. Please contact an administrator.': 'Не вдалося увімкнути двофакторну автентифікацію. Будь ласка, зверніться до адміністратора.'
 'Could not send verification email. Please try again.': 'Не вдалося надіслати email для верифікації. Будь ласка, спробуйте ще раз.'
 'Verify your email': 'Верифікувати свій email'
 'Verify Email': 'Верифікувати email'

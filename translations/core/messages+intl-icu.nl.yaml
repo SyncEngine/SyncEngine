@@ -171,6 +171,7 @@ Edit: Bewerken
 'Invalid form submission. Please try again.': 'Ongeldig formulier verzonden. Probeer het opnieuw.'
 'The verification code you entered is invalid.': 'De ingevoerde verificatiecode is ongeldig.'
 'Two-factor authentication has been enabled.': 'Twee-factor authenticatie is ingeschakeld.'
+'Could not enable two-factor authentication. Please contact an administrator.': 'Kan twee-factor authenticatie niet inschakelen. Neem contact op met een beheerder.'
 'Could not send verification email. Please try again.': 'Kan verificatie-e-mail niet verzenden. Probeer het opnieuw.'
 'Verify your email': 'Verifieer uw e-mail'
 'Verify Email': 'E-mail verifiëren'

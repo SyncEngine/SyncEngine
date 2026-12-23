@@ -171,6 +171,7 @@ Edit: Upravit
 'Invalid form submission. Please try again.': 'Neplatné odeslání formuláře. Zkuste prosím znovu.'
 'The verification code you entered is invalid.': 'Zadaný ověřovací kód je neplatný.'
 'Two-factor authentication has been enabled.': 'Dvoufaktorové ověřování bylo povoleno.'
+'Could not enable two-factor authentication. Please contact an administrator.': 'Dvoufaktorové ověřování nelze povolit. Kontaktujte prosím správce.'
 'Could not send verification email. Please try again.': 'Nelze odeslat ověřovací e-mail. Zkuste prosím znovu.'
 'Verify your email': 'Ověřit svůj e-mail'
 'Verify Email': 'Ověřit e-mail'

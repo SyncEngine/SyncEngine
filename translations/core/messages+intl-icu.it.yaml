@@ -171,6 +171,7 @@ Edit: Modifica
 'Invalid form submission. Please try again.': 'Invio modulo non valido. Si prega di riprovare.'
 'The verification code you entered is invalid.': 'Il codice di verifica inserito non è valido.'
 'Two-factor authentication has been enabled.': "L'autenticazione a due fattori è stata abilitata."
+'Could not enable two-factor authentication. Please contact an administrator.': "Impossibile abilitare l'autenticazione a due fattori. Si prega di contattare un amministratore."
 'Could not send verification email. Please try again.': 'Impossibile inviare email di verifica. Si prega di riprovare.'
 'Verify your email': 'Verifica la tua email'
 'Verify Email': 'Verifica email'

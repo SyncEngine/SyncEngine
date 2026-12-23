@@ -171,6 +171,7 @@ Edit: Düzenle
 'Invalid form submission. Please try again.': 'Geçersiz form gönderimi. Lütfen tekrar deneyin.'
 'The verification code you entered is invalid.': 'Girdiğiniz doğrulama kodu geçersiz.'
 'Two-factor authentication has been enabled.': 'İki faktörlü kimlik doğrulama etkinleştirildi.'
+'Could not enable two-factor authentication. Please contact an administrator.': 'İki faktörlü kimlik doğrulama etkinleştirilemedi. Lütfen bir yöneticiyle iletişime geçin.'
 'Could not send verification email. Please try again.': 'Doğrulama e-postası gönderilemedi. Lütfen tekrar deneyin.'
 'Verify your email': 'E-postanızı doğrulayın'
 'Verify Email': 'E-postayı Doğrula'

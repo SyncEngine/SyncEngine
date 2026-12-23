@@ -171,6 +171,7 @@ Edit: 編集
 'Invalid form submission. Please try again.': '無効なフォーム送信です。もう一度お試しください。'
 'The verification code you entered is invalid.': '入力された確認コードが無効です。'
 'Two-factor authentication has been enabled.': '二要素認証が有効になりました。'
+'Could not enable two-factor authentication. Please contact an administrator.': '二要素認証を有効にできませんでした。管理者にお問い合わせください。'
 'Could not send verification email. Please try again.': '確認メールを送信できませんでした。もう一度お試しください。'
 'Verify your email': 'メールを確認'
 'Verify Email': 'メールを確認'

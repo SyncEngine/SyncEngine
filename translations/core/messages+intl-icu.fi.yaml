@@ -171,6 +171,7 @@ Edit: Muokkaa
 'Invalid form submission. Please try again.': 'Virheellinen lomakkeen lähetys. Yritä uudelleen.'
 'The verification code you entered is invalid.': 'Antamasi vahvistuskoodi on virheellinen.'
 'Two-factor authentication has been enabled.': 'Kaksivaiheinen todennus on otettu käyttöön.'
+'Could not enable two-factor authentication. Please contact an administrator.': 'Kaksivaiheista todennusta ei voitu ottaa käyttöön. Ota yhteyttä ylläpitäjään.'
 'Could not send verification email. Please try again.': 'Vahvistussähköpostia ei voitu lähettää. Yritä uudelleen.'
 'Verify your email': 'Vahvista sähköpostiosoitteesi'
 'Verify Email': 'Vahvista sähköposti'

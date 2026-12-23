@@ -171,6 +171,7 @@ Edit: Edit
 'Invalid form submission. Please try again.': 'Invalid form submission. Please try again.'
 'The verification code you entered is invalid.': 'The verification code you entered is invalid.'
 'Two-factor authentication has been enabled.': 'Two-factor authentication has been enabled.'
+'Could not enable two-factor authentication. Please contact an administrator.': 'Could not enable two-factor authentication. Please contact an administrator.'
 'Could not send verification email. Please try again.': 'Could not send verification email. Please try again.'
 'Verify your email': 'Verify your email'
 'Verify Email': 'Verify Email'

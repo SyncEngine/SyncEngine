@@ -171,6 +171,7 @@ Edit: Rediger
 'Invalid form submission. Please try again.': 'Ugyldigt formularensendelse. Prøv venligst igen.'
 'The verification code you entered is invalid.': 'Den indtastede bekræftelseskode er ugyldig.'
 'Two-factor authentication has been enabled.': 'To-faktor godkendelse er blevet aktiveret.'
+'Could not enable two-factor authentication. Please contact an administrator.': 'Kunne ikke aktivere to-faktor godkendelse. Kontakt venligst en administrator.'
 'Could not send verification email. Please try again.': 'Kunne ikke sende bekræftelses-e-mail. Prøv venligst igen.'
 'Verify your email': 'Bekræft din e-mail'
 'Verify Email': 'Bekræft e-mail'

@@ -171,6 +171,7 @@ Edit: Επεξεργασία
 'Invalid form submission. Please try again.': 'Μη έγκυρη υποβολή φόρμας. Δοκιμάστε ξανά.'
 'The verification code you entered is invalid.': 'Ο κωδικός επαλήθευσης που εισήχθη είναι μη έγκυρος.'
 'Two-factor authentication has been enabled.': 'Η διπλή επαλήθευση ταυτότητας ενεργοποιήθηκε.'
+'Could not enable two-factor authentication. Please contact an administrator.': 'Δεν ήταν δυνατή η ενεργοποίηση της διπλής επαλήθευσης ταυτότητας. Επικοινωνήστε με έναν διαχειριστή.'
 'Could not send verification email. Please try again.': 'Δεν ήταν δυνατό να αποσταλεί το email επαλήθευσης. Δοκιμάστε ξανά.'
 'Verify your email': 'Επαληθεύστε το email σας'
 'Verify Email': 'Επαλήθευση email'

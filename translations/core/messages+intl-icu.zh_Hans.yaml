@@ -171,6 +171,7 @@ Edit: 编辑
 'Invalid form submission. Please try again.': '无效的表单提交。请重试。'
 'The verification code you entered is invalid.': '您输入的验证码无效。'
 'Two-factor authentication has been enabled.': '双重身份验证已启用。'
+'Could not enable two-factor authentication. Please contact an administrator.': '无法启用双重身份验证。请联系管理员。'
 'Could not send verification email. Please try again.': '无法发送验证电子邮件。请重试。'
 'Verify your email': '验证您的电子邮件'
 'Verify Email': '验证电子邮件'

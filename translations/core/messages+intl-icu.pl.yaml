@@ -171,6 +171,7 @@ Edit: Edytuj
 'Invalid form submission. Please try again.': 'Nieprawidłowe wysłanie formularza. Spróbuj ponownie.'
 'The verification code you entered is invalid.': 'Wprowadzony kod weryfikacyjny jest nieprawidłowy.'
 'Two-factor authentication has been enabled.': 'Uwierzytelnianie dwuskładnikowe zostało włączone.'
+'Could not enable two-factor authentication. Please contact an administrator.': 'Nie udało się włączyć uwierzytelniania dwuskładnikowego. Skontaktuj się z administratorem.'
 'Could not send verification email. Please try again.': 'Nie udało się wysłać e-maila weryfikacyjnego. Spróbuj ponownie.'
 'Verify your email': 'Zweryfikuj swój e-mail'
 'Verify Email': 'Zweryfikuj e-mail'

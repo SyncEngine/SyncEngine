@@ -171,6 +171,7 @@ Edit: 편집
 'Invalid form submission. Please try again.': '잘못된 양식 제출입니다. 다시 시도해 주세요.'
 'The verification code you entered is invalid.': '입력한 인증 코드가 유효하지 않습니다.'
 'Two-factor authentication has been enabled.': '2단계 인증이 활성화되었습니다.'
+'Could not enable two-factor authentication. Please contact an administrator.': '2단계 인증을 활성화할 수 없습니다. 관리자에게 문의하세요.'
 'Could not send verification email. Please try again.': '인증 이메일을 보낼 수 없습니다. 다시 시도해 주세요.'
 'Verify your email': '이메일 인증'
 'Verify Email': '이메일 인증'

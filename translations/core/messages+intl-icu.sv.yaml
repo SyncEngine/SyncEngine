@@ -171,6 +171,7 @@ Edit: Redigera
 'Invalid form submission. Please try again.': 'Ogiltigt formulärinskick. Försök igen.'
 'The verification code you entered is invalid.': 'Den inmatade verifieringskoden är ogiltig.'
 'Two-factor authentication has been enabled.': 'Tvåfaktorsautentisering har aktiverats.'
+'Could not enable two-factor authentication. Please contact an administrator.': 'Kunde inte aktivera tvåfaktorsautentisering. Kontakta en administratör.'
 'Could not send verification email. Please try again.': 'Kunde inte skicka verifierings-e-post. Försök igen.'
 'Verify your email': 'Verifiera din e-post'
 'Verify Email': 'Verifiera e-post'

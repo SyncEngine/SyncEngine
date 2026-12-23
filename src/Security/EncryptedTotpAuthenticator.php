@@ -54,8 +54,8 @@ final class EncryptedTotpAuthenticator implements TotpAuthenticatorInterface
 		} catch ( \Throwable $e ) {
 			$this->logger->error( 'Could not decrypt 2FA secret: ' . $e->getMessage() );
 
-			// Shown on the login form, the user stays logged out.
-			throw new CustomUserMessageAuthenticationException( 'Your authenticator app cannot be verified. Please contact an administrator.' );
+			// Shown on the login form (SchebTwoFactorBundle domain), the user can still use an email code.
+			throw new CustomUserMessageAuthenticationException( 'totp_unavailable' );
 		}
 
 		$config = new TotpConfiguration( $secret, $config->getAlgorithm(), $config->getPeriod(), $config->getDigits() );

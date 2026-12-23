@@ -5,3 +5,4 @@ code_invalid: 'Il codice di verifica non è valido.'
 trusted: 'Sono su un dispositivo affidabile'
 cancel: Annulla
 code_reused: 'Questo codice 2FA è già stato utilizzato.'
+totp_unavailable: 'La tua app authenticator non può essere verificata al momento. Usa un codice via email o contatta un amministratore.'

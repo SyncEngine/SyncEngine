@@ -158,7 +158,7 @@ class LoginTwoFactorTest extends WebTestCase
 
 	/**
 	 * Test that an encrypted secret works, also when encryption is not enabled (anymore), and never skips 2FA when the
-	 * key is unavailable.
+	 * key is unavailable. An email code can be used in that case.
 	 *
 	 * @dataProvider provideEncryptedLogins
 	 */
@@ -204,7 +204,16 @@ class LoginTwoFactorTest extends WebTestCase
 
 			if ( ! $hasKey ) {
 				$this->client->request( 'GET', '/login/2fa' );
-				$this->assertSelectorTextContains( '.alert', 'contact an administrator' );
+				$this->assertSelectorTextContains( '.alert', 'Use an email code instead' );
+
+				// An email code doesn't need the key.
+				$crawler = $this->client->request( 'GET', '/login/2fa?preferProvider=email' );
+				$code    = static::getContainer()->get( 'doctrine' )->getManager()
+					->getRepository( User::class )->find( $this->testUser->getId() )->getEmailAuthCode();
+				$this->assertNotNull( $code );
+				$this->client->submit( $crawler->filter( 'form' )->first()->form(), [ '_auth_code' => $code ] );
+				$this->client->request( 'GET', '/admin/account' );
+				$this->assertResponseIsSuccessful();
 			}
 		} finally {
 			( new Filesystem() )->remove( $dir );
