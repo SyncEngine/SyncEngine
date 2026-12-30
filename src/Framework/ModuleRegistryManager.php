@@ -89,7 +89,9 @@ class ModuleRegistryManager
 
 				$autoloadFilePath = $vendorPath . DIRECTORY_SEPARATOR . $module . DIRECTORY_SEPARATOR . 'register.php';
 				if ( file_exists( $autoloadFilePath ) ) {
-					$register[] = "include_once __DIR__ . '/" . $vendor . '/' . $module . "/register.php';";
+					$file       = "__DIR__ . '/" . $vendor . '/' . $module . "/register.php'";
+					// Guarded: a module removed later must not break a process that still has this registry loaded.
+					$register[] = 'is_file( ' . $file . ' ) && include_once ' . $file . ';';
 				}
 
 				if ( is_dir( $vendorPath . DIRECTORY_SEPARATOR . $module . DIRECTORY_SEPARATOR . 'src' ) ) {

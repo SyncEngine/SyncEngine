@@ -111,6 +111,33 @@ class ModuleRegistryManagerTest extends BaseTestCase
 		unset( $GLOBALS[ $key ] );
 	}
 
+	public function testRegistryToleratesRemovedModule(): void
+	{
+		$this->createModule( 'Vendor', 'Removed' );
+		( new Filesystem() )->dumpFile( $this->projectDir . '/modules/Vendor/Removed/register.php', "<?php\n" );
+
+		$manager = new ModuleRegistryManager( $this->projectDir, '1.2.3' );
+		$manager->refreshRegistry();
+
+		// The module is removed while a process still has the old registry.
+		( new Filesystem() )->remove( $this->projectDir . '/modules/Vendor/Removed' );
+
+		$errors = [];
+		set_error_handler( static function ( int $no, string $message ) use ( &$errors ): bool {
+			$errors[] = $message;
+
+			return true;
+		} );
+
+		try {
+			include $this->projectDir . '/' . ModuleRegistryManager::MODULE_REGISTER_FILE;
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertSame( [], $errors );
+	}
+
 	private function createModule( string $vendor, string $module, ?string $coreConstraint = null ): void
 	{
 		$moduleRoot = $this->projectDir . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR . $vendor . DIRECTORY_SEPARATOR . $module;
