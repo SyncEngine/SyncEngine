@@ -88,6 +88,29 @@ class ModuleRegistryManagerTest extends BaseTestCase
 		$this->assertArrayNotHasKey( 'Vendor/Recoverable', $enabledRegistry['status']['disabled'] );
 	}
 
+	public function testLoadRegistryLoadsRegisterFilesOnce(): void
+	{
+		$key = 'syncengine_register_test_' . bin2hex( random_bytes( 4 ) );
+
+		$this->createModule( 'Vendor', 'WithRegister' );
+		( new Filesystem() )->dumpFile(
+			$this->projectDir . '/modules/Vendor/WithRegister/register.php',
+			"<?php\n\$GLOBALS['" . $key . "'] = ( \$GLOBALS['" . $key . "'] ?? 0 ) + 1;\n"
+		);
+
+		$manager = new ModuleRegistryManager( $this->projectDir, '1.2.3' );
+		$manager->refreshRegistry();
+
+		// Also when the kernel build loads it again after bin/console already loaded the registry.
+		$manager->loadRegistry();
+		$manager->loadRegistry();
+		include $this->projectDir . '/' . ModuleRegistryManager::MODULE_REGISTER_FILE;
+
+		$this->assertSame( 1, $GLOBALS[ $key ] ?? 0 );
+
+		unset( $GLOBALS[ $key ] );
+	}
+
 	private function createModule( string $vendor, string $module, ?string $coreConstraint = null ): void
 	{
 		$moduleRoot = $this->projectDir . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR . $vendor . DIRECTORY_SEPARATOR . $module;

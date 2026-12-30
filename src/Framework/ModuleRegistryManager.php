@@ -33,6 +33,23 @@ class ModuleRegistryManager
 		return $registry;
 	}
 
+	/**
+	 * Load the register files of the modules (their autoloaders) from the generated registry.
+	 *
+	 * bin/console and public/index.php load the registry before the kernel boots. When the registry is created
+	 * or changed while the kernel builds the container (fresh checkout, new module), that process only has the
+	 * old registry, so the classes of the new modules can not be found. Call this after refreshRegistry() to
+	 * load the new registry in the current process. Register files are included once, so loading twice is safe.
+	 */
+	public function loadRegistry(): void
+	{
+		$file = $this->projectDir . DIRECTORY_SEPARATOR . self::MODULE_REGISTER_FILE;
+
+		if ( is_file( $file ) ) {
+			include $file;
+		}
+	}
+
 	public function buildModuleRegistry( ?string $serviceTemplate = null ): array
 	{
 		$serviceTemplate = $serviceTemplate ?? self::SERVICE_TEMPLATE;
@@ -72,7 +89,7 @@ class ModuleRegistryManager
 
 				$autoloadFilePath = $vendorPath . DIRECTORY_SEPARATOR . $module . DIRECTORY_SEPARATOR . 'register.php';
 				if ( file_exists( $autoloadFilePath ) ) {
-					$register[] = "include __DIR__ . '/" . $vendor . '/' . $module . "/register.php';";
+					$register[] = "include_once __DIR__ . '/" . $vendor . '/' . $module . "/register.php';";
 				}
 
 				if ( is_dir( $vendorPath . DIRECTORY_SEPARATOR . $module . DIRECTORY_SEPARATOR . 'src' ) ) {
