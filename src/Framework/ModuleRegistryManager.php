@@ -40,13 +40,29 @@ class ModuleRegistryManager
 	 * or changed while the kernel builds the container (fresh checkout, new module), that process only has the
 	 * old registry, so the classes of the new modules can not be found. Call this after refreshRegistry() to
 	 * load the new registry in the current process. Register files are included once, so loading twice is safe.
+	 *
+	 * Composer autoloaders prepend themselves, so modules loaded here would take precedence over the core for
+	 * packages that both ship. New autoloaders are moved behind the existing ones, so the core always wins.
 	 */
 	public function loadRegistry(): void
 	{
 		$file = $this->projectDir . DIRECTORY_SEPARATOR . self::MODULE_REGISTER_FILE;
 
-		if ( is_file( $file ) ) {
+		if ( ! is_file( $file ) ) {
+			return;
+		}
+
+		$existing = spl_autoload_functions();
+
+		try {
 			include $file;
+		} finally {
+			foreach ( spl_autoload_functions() as $autoloader ) {
+				if ( ! in_array( $autoloader, $existing, true ) ) {
+					spl_autoload_unregister( $autoloader );
+					spl_autoload_register( $autoloader );
+				}
+			}
 		}
 	}
 

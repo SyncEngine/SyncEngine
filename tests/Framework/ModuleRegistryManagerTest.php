@@ -111,6 +111,35 @@ class ModuleRegistryManagerTest extends BaseTestCase
 		unset( $GLOBALS[ $key ] );
 	}
 
+	public function testLoadRegistryKeepsExistingAutoloadersFirst(): void
+	{
+		$this->createModule( 'Vendor', 'WithAutoloader' );
+		( new Filesystem() )->dumpFile(
+			$this->projectDir . '/modules/Vendor/WithAutoloader/register.php',
+			"<?php\nspl_autoload_register( static function ( string \$class ): void {}, true, true );\n"
+		);
+
+		$manager = new ModuleRegistryManager( $this->projectDir, '1.2.3' );
+		$manager->refreshRegistry();
+
+		$before = spl_autoload_functions();
+
+		try {
+			$manager->loadRegistry();
+			$after = spl_autoload_functions();
+		} finally {
+			foreach ( spl_autoload_functions() as $autoloader ) {
+				if ( ! in_array( $autoloader, $before, true ) ) {
+					spl_autoload_unregister( $autoloader );
+				}
+			}
+		}
+
+		// The module prepends its autoloader, but it must end up behind the autoloaders of the core.
+		$this->assertCount( count( $before ) + 1, $after );
+		$this->assertSame( $before, array_slice( $after, 0, count( $before ) ) );
+	}
+
 	public function testRegistryToleratesRemovedModule(): void
 	{
 		$this->createModule( 'Vendor', 'Removed' );
