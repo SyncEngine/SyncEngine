@@ -7,6 +7,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use SyncEngine\Controller\DefaultController;
 use SyncEngine\Messenger\Message\AutomationBatch;
 use SyncEngine\Model\AutomationModel;
+use SyncEngine\Model\Enum\TraceStatus;
 use SyncEngine\Model\TraceModel;
 use SyncEngine\Runtime\Execute;
 use SyncEngine\Runtime\ExecuteContext;
@@ -38,6 +39,19 @@ class AutomationBatchHandler
 		$trace = TraceModel::load( $model, $traceId );
 		if ( ! $trace ) {
 			throw new \LogicException( 'Could not find a registered trace.' );
+		}
+
+		// The message is only the trigger of a run. When a run takes longer than the transport's redeliver timeout
+		// (one hour by default) the message is delivered again, while the first run is still busy.
+		// A running trace with a fresh heartbeat (updatedAt) means that run is alive, so there is nothing to trigger:
+		// return without an exception. The transport then sees a successful delivery and drops the message.
+		$heartbeat = $trace->getEntity()?->getUpdatedAt();
+		if (
+			$trace->isStatus( TraceStatus::RUNNING )
+			&& $heartbeat
+			&& $heartbeat->getTimestamp() > time() - $model->getRunningTimeout()
+		) {
+			return;
 		}
 
 		$context->registerTrace( $trace );
