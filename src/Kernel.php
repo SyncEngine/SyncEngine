@@ -19,6 +19,9 @@ class Kernel extends BaseKernel
 	{
 		$manager = new ModuleRegistryManager( $this->getProjectDir(), self::VERSION );
 		$manager->refreshRegistry();
+
+		// The registry may be new or changed since bin/console or public/index.php loaded it.
+		$manager->loadRegistry();
 	}
 
 	protected function initializeContainer(): void
