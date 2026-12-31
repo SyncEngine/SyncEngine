@@ -146,8 +146,9 @@ class TraceHistoryRetentionLimitsTest extends BaseTestCase
 		for ( $i = 0; $i < 2; $i++ ) {
 			$this->createTrace( $model, TraceStatus::STOPPED, $now->modify( '-3 days' ) );
 		}
+		// Not exactly one day old: pruning compares against the clock at that moment, which moved on a bit.
 		for ( $i = 0; $i < 2; $i++ ) {
-			$this->createTrace( $model, TraceStatus::STOPPED, $now->modify( "-{$i} days" ) );
+			$this->createTrace( $model, TraceStatus::STOPPED, $now->modify( '-' . ( $i * 12 ) . ' hours' ) );
 		}
 
 		// Success: keep only last 7 days (3 traces).
